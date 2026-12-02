@@ -11,4 +11,4 @@ Build: `npm run build:extension` bundles into `extension/dist/` and writes `publ
 
 Tests: `tests/unit/extension/` (jsdom) and `tests/unit/lib/autofill/`.
 
-Signing for permanent installs: `npx web-ext sign --channel=unlisted --source-dir extension/dist --api-key=... --api-secret=...` (credentials from addons.mozilla.org). If the add-on id in `manifest.json` is already taken on AMO, change it first.
+Signing for permanent installs: `AMO_API_KEY=... AMO_API_SECRET=... bash extension/sign-extension.sh` signs the .xpi a running JobSync serves, in a Docker container (credentials from addons.mozilla.org). AMO signs each version once: raise `version` in `manifest.json` whenever the extension changes. If the add-on id is already taken on AMO, change it first.

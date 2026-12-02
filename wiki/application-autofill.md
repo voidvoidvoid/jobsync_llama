@@ -36,7 +36,7 @@ It needs Firefox 142 or later. Open **Settings → Application Autofill** in Job
 
 - **Try it out** — open `about:debugging`, choose **This Firefox**, then **Load Temporary Add-on**, and pick the downloaded file. It stays until Firefox restarts.
 - **Firefox Developer Edition, Nightly or ESR** — set `xpinstall.signatures.required` to `false` in `about:config`, then open the downloaded file in Firefox.
-- **Sign it for your own use** — create API credentials on addons.mozilla.org, then run `npx web-ext sign --channel=unlisted --source-dir extension/dist` with them from a copy of the JobSync source, after `npm run build:extension`. Mozilla signs it without publishing it, and the signed file installs in any Firefox.
+- **Sign it for your own use** (recommended) — create a free account on addons.mozilla.org, accept the developer agreement, and generate API credentials on its API key page. Then run `extension/sign-extension.sh` from the JobSync source on any machine with Docker, such as the UnRAID server, with `AMO_API_KEY` and `AMO_API_SECRET` set. It downloads the extension from your JobSync, has Mozilla sign it as a private ("unlisted") add-on, which Mozilla does not publish, and saves the signed file; open that file in Firefox to install it. Mozilla signs each version only once, so a new version of the extension needs its version number raised before it can be signed again.
 
 Then connect it:
 
