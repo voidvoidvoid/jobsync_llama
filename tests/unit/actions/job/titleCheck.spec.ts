@@ -20,11 +20,11 @@ const mdb = prisma as any;
 describe("findOffFieldJobs", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getUserJobField).mockResolvedValue({ description: "IT", checkSearches: true });
+    vi.mocked(getUserJobField).mockResolvedValue({ description: "IT", checkSearches: true, strict: true });
   });
 
   it("asks for a field first", async () => {
-    vi.mocked(getUserJobField).mockResolvedValue({ description: "", checkSearches: true });
+    vi.mocked(getUserJobField).mockResolvedValue({ description: "", checkSearches: true, strict: true });
     expect(await findOffFieldJobs()).toMatchObject({ success: false, needsField: true });
     expect(mdb.job.findMany).not.toHaveBeenCalled();
   });
@@ -40,6 +40,7 @@ describe("findOffFieldJobs", () => {
     const r = await findOffFieldJobs();
 
     expect(mdb.job.findMany.mock.calls[0][0].where).toEqual({ userId: "u1", Status: { value: "new" } });
+    expect(vi.mocked(checkTitles).mock.calls[0][3]).toEqual({ strict: true });
     expect(r).toEqual({
       success: true,
       field: "IT",

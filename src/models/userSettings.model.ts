@@ -69,6 +69,9 @@ export interface JobFieldSettings {
   description: string;
   // Check titles in search automations before saving or analyzing
   checkSearches: boolean;
+  // Strict: keep only titles that clearly fit. Lenient: drop only titles
+  // clearly in another profession, keeping generic ones.
+  strict: boolean;
 }
 
 export const JOB_FIELD_MAX_LENGTH = 500;
@@ -84,6 +87,7 @@ export function normalizeJobField(
     description,
     checkSearches:
       typeof input?.checkSearches === "boolean" ? input.checkSearches : true,
+    strict: typeof input?.strict === "boolean" ? input.strict : true,
   };
 }
 

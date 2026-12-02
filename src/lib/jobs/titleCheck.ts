@@ -2,7 +2,8 @@ import { generateText } from "ai";
 import db from "@/lib/db";
 import { getModel } from "@/lib/ai";
 import {
-  TITLE_CHECK_SYSTEM_PROMPT,
+  TITLE_CHECK_PROMPT_VERSION,
+  buildTitleCheckSystemPrompt,
   buildTitleCheckPrompt,
   parseTitleCheckReply,
 } from "@/lib/ai/prompts/title-check";
@@ -20,7 +21,8 @@ import {
 // Server-only. Decides from the title alone whether a job is in the user's
 // field. Conservative by design: on any doubt or error, a job is kept.
 
-const BATCH = 50;
+// Small batches: a local model keeps count better over a short list
+const BATCH = 25;
 const CACHE_LIMIT = 20000;
 
 // Verdicts survive between runs of this server process, so a board that
@@ -31,8 +33,8 @@ export function normalizeTitle(title: string): string {
   return title.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-function cacheKey(userId: string, field: string, title: string): string {
-  return `${userId}\u0000${field.toLowerCase()}\u0000${title}`;
+function cacheKey(userId: string, field: string, strict: boolean, title: string): string {
+  return [userId, TITLE_CHECK_PROMPT_VERSION, strict ? "strict" : "lenient", field.toLowerCase(), title].join("\u0000");
 }
 
 export function clearTitleCheckCache(): void {
@@ -89,14 +91,16 @@ export async function checkTitles(
   userId: string,
   field: string,
   titles: string[],
-  opts: { signal?: AbortSignal; generate?: TitleGenerate } = {},
+  opts: { signal?: AbortSignal; generate?: TitleGenerate; strict?: boolean } = {},
 ): Promise<TitleCheckResult> {
   const generate = opts.generate ?? defaultGenerate;
+  const strict = opts.strict ?? true;
+  const system = buildTitleCheckSystemPrompt(strict);
   const offField = new Set<string>();
   const unique = [...new Set(titles.map(normalizeTitle).filter(Boolean))];
   const pending: string[] = [];
   for (const t of unique) {
-    const hit = cache.get(cacheKey(userId, field, t));
+    const hit = cache.get(cacheKey(userId, field, strict, t));
     if (hit === undefined) pending.push(t);
     else if (hit) offField.add(t);
   }
@@ -112,7 +116,7 @@ export async function checkTitles(
     try {
       const reply = await generate({
         userId,
-        system: TITLE_CHECK_SYSTEM_PROMPT,
+        system,
         prompt: buildTitleCheckPrompt(field, batch),
         signal: opts.signal,
       });
@@ -130,7 +134,7 @@ export async function checkTitles(
     if (cache.size > CACHE_LIMIT) cache.clear();
     batch.forEach((t, idx) => {
       const off = hitSet.has(idx + 1);
-      cache.set(cacheKey(userId, field, t), off);
+      cache.set(cacheKey(userId, field, strict, t), off);
       if (off) offField.add(t);
     });
   }

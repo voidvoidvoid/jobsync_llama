@@ -80,10 +80,26 @@ function JobFieldSettings() {
             />
             <p className="text-xs text-muted-foreground">
               Name the kinds of roles you want; listing a few helps the AI
-              judge edge cases. Titles that could plausibly fit, such as
-              &ldquo;Analyst&rdquo; or &ldquo;Consultant&rdquo;, are always
-              kept. Leave this empty to turn the check off.
+              judge edge cases. AI trainer and evaluator gigs are judged by
+              the expertise they ask for, so an economics AI trainer counts
+              as economics. Leave this empty to turn the check off.
             </p>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-md border p-3">
+            <Switch
+              id="job-field-strict"
+              checked={values.strict}
+              onCheckedChange={(strict) => setValues((v) => ({ ...v, strict }))}
+            />
+            <div className="space-y-1">
+              <Label htmlFor="job-field-strict">Strict: keep only titles that clearly fit</Label>
+              <p className="text-xs text-muted-foreground">
+                On: generic titles that name no field, such as &ldquo;Operations
+                Manager&rdquo; or &ldquo;Specialist&rdquo;, are dropped too.
+                Off: only titles clearly in another profession are dropped.
+              </p>
+            </div>
           </div>
 
           <div className="flex items-start gap-3 rounded-md border p-3">

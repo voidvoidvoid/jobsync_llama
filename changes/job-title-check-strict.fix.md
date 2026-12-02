@@ -1,0 +1,1 @@
+Make the job title check judge AI trainer and evaluator gigs by the expertise they hire for, treat other engineering disciplines as off-field, and add a Strict switch (on by default) that also drops generic titles naming no field.

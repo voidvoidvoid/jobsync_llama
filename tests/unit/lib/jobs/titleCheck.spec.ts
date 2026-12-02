@@ -15,7 +15,11 @@ import {
   getUserJobField,
   isOffField,
 } from "@/lib/jobs/titleCheck";
-import { buildTitleCheckPrompt, parseTitleCheckReply } from "@/lib/ai/prompts/title-check";
+import {
+  buildTitleCheckPrompt,
+  buildTitleCheckSystemPrompt,
+  parseTitleCheckReply,
+} from "@/lib/ai/prompts/title-check";
 import { normalizeJobField } from "@/models/userSettings.model";
 
 // Marks as off-field every title in the prompt that contains one of the words
@@ -32,6 +36,20 @@ function fakeModel(offWords: string[]) {
 describe("title check prompt", () => {
   it("numbers the titles under the field", () => {
     expect(buildTitleCheckPrompt("IT", ["Dev", "Nurse"])).toContain("FIELD THE JOB SEEKER WANTS: IT\n\nJOB TITLES:\n1. Dev\n2. Nurse");
+  });
+
+  it("judges AI trainer gigs by their domain, with a consistent worked example", () => {
+    const strict = buildTitleCheckSystemPrompt(true);
+    expect(strict).toContain("Judge them by that domain, even if the job seeker's field mentions AI");
+    expect(strict).toContain("2. Dermatology MD - AI Evaluation Specialist -> off");
+    expect(strict).toContain("7. Operations Manager -> off");
+    expect(strict).toContain('Answer: {"off_field":[2,3,5,6,7,9]}');
+    expect(strict).toContain("are OFF-FIELD unless they carry a sign of the field");
+
+    const lenient = buildTitleCheckSystemPrompt(false);
+    expect(lenient).not.toContain("7. Operations Manager");
+    expect(lenient).toContain('Answer: {"off_field":[2,3,5,6,8]}');
+    expect(lenient).toContain("Keep generic titles");
   });
 
   it("reads the list and ignores out-of-range numbers", () => {
@@ -64,7 +82,7 @@ describe("checkTitles", () => {
     const titles = Array.from({ length: 120 }, (_, i) => `Role ${i}`);
     const generate = fakeModel(["role 7"]);
     const r = await checkTitles("u1", "IT", titles, { generate });
-    expect(generate).toHaveBeenCalledTimes(3);
+    expect(generate).toHaveBeenCalledTimes(5);
     expect(isOffField(r, "Role 7")).toBe(true);
     expect(isOffField(r, "Role 70")).toBe(true);
     expect(isOffField(r, "Role 8")).toBe(false);
@@ -76,6 +94,10 @@ describe("checkTitles", () => {
 
     await checkTitles("u1", "Healthcare", ["Role 7"], { generate: again.mockResolvedValue('{"off_field":[]}') });
     expect(again).toHaveBeenCalledTimes(1);
+    // Strict and lenient verdicts are kept apart
+    await checkTitles("u1", "IT", ["Role 7"], { generate: again, strict: false });
+    expect(again).toHaveBeenCalledTimes(2);
+    expect(again.mock.calls[1][0].system).toContain("Keep generic titles");
   });
 
   it("keeps everything it could not check", async () => {
@@ -98,10 +120,11 @@ describe("checkTitles", () => {
 
 describe("job field settings", () => {
   it("normalizes and defaults the search check on", () => {
-    expect(normalizeJobField(undefined)).toEqual({ description: "", checkSearches: true });
-    expect(normalizeJobField({ description: "  IT \n support ", checkSearches: false })).toEqual({
+    expect(normalizeJobField(undefined)).toEqual({ description: "", checkSearches: true, strict: true });
+    expect(normalizeJobField({ description: "  IT \n support ", checkSearches: false, strict: false })).toEqual({
       description: "IT support",
       checkSearches: false,
+      strict: false,
     });
     expect(normalizeJobField({ description: "x".repeat(900) }).description).toHaveLength(500);
   });
@@ -110,6 +133,6 @@ describe("job field settings", () => {
     vi.mocked((db as any).userSettings.findUnique).mockResolvedValue({
       settings: JSON.stringify({ jobField: { description: "IT" } }),
     });
-    expect(await getUserJobField("u1")).toEqual({ description: "IT", checkSearches: true });
+    expect(await getUserJobField("u1")).toEqual({ description: "IT", checkSearches: true, strict: true });
   });
 });

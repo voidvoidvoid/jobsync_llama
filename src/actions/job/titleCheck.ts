@@ -58,6 +58,7 @@ export async function findOffFieldJobs(): Promise<TitleCheckOutcome> {
       user.id,
       field.description,
       titled.map((j) => j.JobTitle!.label),
+      { strict: field.strict },
     );
     return {
       success: true,

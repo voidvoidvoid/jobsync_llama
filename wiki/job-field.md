@@ -15,11 +15,13 @@ stale_after: 2027-12-31
 
 Broad searches pull in postings from every profession: a search for remote work can return dermatologists, litigation attorneys and economists alongside the IT jobs you want. The job title check asks your AI provider, from the title alone, whether each job is in the field you are looking for, and drops the ones that clearly are not. It reads no descriptions, so it is quick even with a local model, and many titles go in one request.
 
-The check is cautious. Vague or broad titles ("Analyst", "Consultant", "Project Manager"), hybrid roles ("Sales Engineer") and anything uncertain are kept. If the AI cannot be reached or its reply cannot be read, every title is kept. Verdicts are remembered until JobSync restarts, so a board that keeps listing the same off-field jobs is not asked about again.
+The AI judges what the job mainly does, not the buzzwords in its title. AI trainer, rater and evaluation gigs ("Economics Specialist – AI Trainer", "Dermatology MD - AI Evaluation Specialist") are judged by the expertise they hire for, so they count as economics or medicine even when your field mentions AI; a coding AI trainer still fits an IT field. Engineering in another discipline, such as electrical or civil, is not IT. If the AI cannot be reached or its reply cannot be read, every title is kept. Verdicts are remembered until JobSync restarts, so a board that keeps listing the same jobs is not asked about them again.
 
 ## How do I set my field?
 
 Open **Settings → Job Field** and describe the work you want, for example "IT: software development, DevOps, cloud and infrastructure, data engineering, IT support, cybersecurity". Naming a few kinds of roles helps the AI judge edge cases. Leave it empty to turn the check off.
+
+**Strict** (on by default) keeps only titles that clearly fit your field, so generic titles that name no field, such as "Operations Manager" or "Specialist", are dropped too; "IT Operations Manager" is kept. Turn it off to drop only titles clearly in another profession and keep the generic ones.
 
 ## What happens in search automations?
 

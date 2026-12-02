@@ -311,7 +311,7 @@ export async function runAtsRun(
         automation.userId,
         jobField.description,
         candidates.map((c) => c.job.title),
-        { signal },
+        { signal, strict: jobField.strict },
       );
       const offField = candidates.filter((c) => isOffField(titleCheck, c.job.title));
       toAnalyze = toAnalyze.filter((c) => !isOffField(titleCheck, c.job.title));

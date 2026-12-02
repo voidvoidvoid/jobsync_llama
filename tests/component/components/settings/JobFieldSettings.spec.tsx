@@ -20,13 +20,14 @@ describe("JobFieldSettings", () => {
     render(<JobFieldSettings />);
 
     await user.type(await screen.findByLabelText("Field you are looking for"), "IT: DevOps, cloud");
-    await user.click(screen.getByRole("switch"));
+    await user.click(screen.getByRole("switch", { name: /check titles in search automations/i }));
     await user.click(screen.getByRole("button", { name: /save job field/i }));
 
     await waitFor(() =>
       expect(updateJobFieldSettings).toHaveBeenCalledWith({
         description: "IT: DevOps, cloud",
         checkSearches: false,
+        strict: true,
       }),
     );
   });
