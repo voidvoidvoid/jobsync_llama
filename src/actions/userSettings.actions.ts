@@ -9,6 +9,8 @@ import {
   DisplaySettings,
   DealBreakerSettings,
   normalizeDealBreakers,
+  JobFieldSettings,
+  normalizeJobField,
 } from "@/models/userSettings.model";
 
 export const getUserSettings = async (): Promise<any | undefined> => {
@@ -129,4 +131,10 @@ export const updateDealBreakerSettings = async (
   dealBreakers: DealBreakerSettings,
 ): Promise<any | undefined> => {
   return updateUserSettings({ dealBreakers: normalizeDealBreakers(dealBreakers) });
+};
+
+export const updateJobFieldSettings = async (
+  jobField: JobFieldSettings,
+): Promise<any | undefined> => {
+  return updateUserSettings({ jobField: normalizeJobField(jobField) });
 };

@@ -71,6 +71,7 @@ import { searchGreenhouseJobs } from "@/lib/scraper/greenhouse";
 import { searchLeverJobs } from "@/lib/scraper/lever";
 import { searchRemoteFeeds } from "@/lib/scraper/remote";
 import { generateText } from "ai";
+import { clearTitleCheckCache } from "@/lib/jobs/titleCheck";
 import { recordRunNotifications } from "@/lib/notifications/record";
 import type { Automation } from "@/models/automation.model";
 
@@ -386,6 +387,57 @@ describe("runAutomation (lever)", () => {
     expect(result.jobsMatched).toBe(0);
     expect(result.jobsSaved).toBe(0);
     expect((prisma.job.create as any).mock.calls.length).toBe(0);
+  });
+
+  describe("job title check", () => {
+    beforeEach(() => clearTitleCheckCache());
+
+    const titleAwareModel = (offWord: string) =>
+      (generateText as any).mockImplementation(async ({ instructions, prompt }: any) => {
+        if (String(instructions).includes("You screen job titles")) {
+          const off = String(prompt)
+            .split("\n")
+            .filter((l: string) => /^\d+\. /.test(l) && l.toLowerCase().includes(offWord))
+            .map((l: string) => Number(l.split(".")[0]));
+          return { text: `{"off_field":[${off.join(",")}]}` };
+        }
+        return { text: "SCORES: match=90 recommendation=strong\n\n## Summary\nGreat fit" };
+      });
+
+    it("skips titles outside the user's field before analysis", async () => {
+      (prisma.userSettings.findUnique as any).mockResolvedValue({
+        settings: JSON.stringify({ jobField: { description: "IT", checkSearches: true } }),
+      });
+      titleAwareModel("dermatology");
+      (searchLeverJobs as any).mockResolvedValue({
+        jobs: [makeJob("Frontend Engineer", "React"), makeJob("Dermatology Frontend Engineer", "React")],
+        errors: [],
+      });
+
+      const result = await runAutomation(leverAutomation);
+
+      expect(result.jobsSaved).toBe(1);
+      const titles = (prisma.job.create as any).mock.calls.map((c: any) => c[0].data.description);
+      expect(titles).toHaveLength(1);
+      // One title check, one match analysis
+      expect(generateText).toHaveBeenCalledTimes(2);
+      const funnel = JSON.parse((prisma.automationRun.update as any).mock.calls.at(-1)[0].data.funnelStats);
+      expect(funnel).toContainEqual({ key: "field", label: "In your field", count: 1 });
+    });
+
+    it("does not check when the search check is off", async () => {
+      (prisma.userSettings.findUnique as any).mockResolvedValue({
+        settings: JSON.stringify({ jobField: { description: "IT", checkSearches: false } }),
+      });
+      titleAwareModel("dermatology");
+      (searchLeverJobs as any).mockResolvedValue({
+        jobs: [makeJob("Dermatology Frontend Engineer", "React")],
+        errors: [],
+      });
+      const result = await runAutomation(leverAutomation);
+      expect(result.jobsSaved).toBe(1);
+      expect(generateText).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("saves a strong match with a deal breaker straight to Withdrawn", async () => {

@@ -63,12 +63,37 @@ export interface AutofillSettings {
   answers: SavedAnswer[];
 }
 
+// The line of work the user is looking for. Job titles clearly outside it
+// are dropped by an AI check before any description is read.
+export interface JobFieldSettings {
+  description: string;
+  // Check titles in search automations before saving or analyzing
+  checkSearches: boolean;
+}
+
+export const JOB_FIELD_MAX_LENGTH = 500;
+
+export function normalizeJobField(
+  input: Partial<JobFieldSettings> | undefined,
+): JobFieldSettings {
+  const description =
+    typeof input?.description === "string"
+      ? input.description.replace(/\s+/g, " ").trim().slice(0, JOB_FIELD_MAX_LENGTH)
+      : "";
+  return {
+    description,
+    checkSearches:
+      typeof input?.checkSearches === "boolean" ? input.checkSearches : true,
+  };
+}
+
 export interface UserSettingsData {
   ai: AiSettings;
   display: DisplaySettings;
   goals?: GoalSettings;
   dealBreakers?: DealBreakerSettings;
   autofill?: AutofillSettings;
+  jobField?: JobFieldSettings;
 }
 
 export interface UserSettings {

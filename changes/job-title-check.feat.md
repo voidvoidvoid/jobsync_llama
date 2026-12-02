@@ -1,0 +1,1 @@
+Add a job title check: set the field you are looking for under Settings → Job Field, and your AI provider drops jobs whose titles are clearly in another profession, both in search automations (before saving or analyzing) and through a new Check titles button on My Jobs that lists New jobs outside your field for you to delete.

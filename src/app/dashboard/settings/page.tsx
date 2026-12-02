@@ -6,6 +6,7 @@ import AiSettings from "@/components/settings/AiSettings";
 import ApiKeySettings from "@/components/settings/ApiKeySettings";
 import DataSettings from "@/components/settings/DataSettings";
 import DealBreakerSettings from "@/components/settings/DealBreakerSettings";
+import JobFieldSettings from "@/components/settings/JobFieldSettings";
 import AutofillSettings from "@/components/settings/AutofillSettings";
 import DisplaySettings from "@/components/settings/DisplaySettings";
 import McpAccessSettings from "@/components/settings/McpAccessSettings";
@@ -14,6 +15,7 @@ import SettingsSidebar, { type SettingsSection } from "@/components/settings/Set
 const SECTIONS: SettingsSection[] = [
   "ai-provider",
   "api-keys",
+  "job-field",
   "deal-breakers",
   "autofill",
   "appearance",
@@ -49,6 +51,7 @@ function SettingsContent() {
         <div className="flex-1 min-w-0">
           {activeSection === "ai-provider" && <AiSettings />}
           {activeSection === "api-keys" && <ApiKeySettings />}
+          {activeSection === "job-field" && <JobFieldSettings />}
           {activeSection === "deal-breakers" && <DealBreakerSettings />}
           {activeSection === "autofill" && <AutofillSettings />}
           {activeSection === "appearance" && <DisplaySettings />}

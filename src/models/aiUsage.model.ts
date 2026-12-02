@@ -8,6 +8,7 @@ export const AI_USAGE_FEATURES = {
   cover_letter: "Cover letter",
   resume_import: "Resume import",
   autofill: "Application autofill",
+  title_check: "Job title check",
 } as const;
 
 export type AiUsageFeature = keyof typeof AI_USAGE_FEATURES;

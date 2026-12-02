@@ -24,6 +24,7 @@ import {
   getUserDealBreakers,
   getWithdrawnStatusId,
 } from "@/lib/jobs/dealBreakers";
+import { checkTitles, getUserJobField, isOffField } from "@/lib/jobs/titleCheck";
 import { finalizeRun } from "./finalize";
 
 export async function runAtsRun(
@@ -212,6 +213,8 @@ export async function runAtsRun(
       );
     }
 
+    // Set once the job title check has run (null: it did not)
+    let inField: number | null = null;
     const buildFunnel = (analyzed: number, highlighted: number): string => {
       const stages: FunnelStage[] = [
         { key: "fetched", label: "Fetched", count: jobsSearched },
@@ -236,6 +239,9 @@ export async function runAtsRun(
         label: "Relevant",
         count: pipeline.funnel.relevant,
       });
+      if (inField !== null) {
+        stages.push({ key: "field", label: "In your field", count: inField });
+      }
       stages.push({ key: "analyzed", label: "Analyzed", count: analyzed });
       stages.push({
         key: "highlighted",
@@ -294,6 +300,46 @@ export async function runAtsRun(
         : null;
     let dealBroken = 0;
 
+    // Drop titles plainly outside the user's field before spending an
+    // analysis (or a save) on them.
+    let toAnalyze = pipeline.toAnalyze;
+    let toSaveUnanalyzed = config.saveUnanalyzed ? pipeline.toSaveUnanalyzed : [];
+    const jobField = await getUserJobField(automation.userId);
+    if (jobField.checkSearches && jobField.description) {
+      const candidates = [...toAnalyze, ...toSaveUnanalyzed];
+      const titleCheck = await checkTitles(
+        automation.userId,
+        jobField.description,
+        candidates.map((c) => c.job.title),
+        { signal },
+      );
+      const offField = candidates.filter((c) => isOffField(titleCheck, c.job.title));
+      toAnalyze = toAnalyze.filter((c) => !isOffField(titleCheck, c.job.title));
+      toSaveUnanalyzed = toSaveUnanalyzed.filter((c) => !isOffField(titleCheck, c.job.title));
+      inField = Math.max(0, pipeline.funnel.relevant - offField.length);
+      if (titleCheck.error) {
+        automationLogger.log(
+          automation.id,
+          "warning",
+          `${label} Job title check incomplete — unchecked titles were kept: ${titleCheck.error}`,
+        );
+      }
+      if (offField.length > 0) {
+        const sample = [...new Set(offField.map((c) => c.job.title))].slice(0, 8);
+        automationLogger.log(
+          automation.id,
+          "info",
+          `${label} ${offField.length} job(s) outside your field (${jobField.description}) skipped by title: ${sample.join("; ")}${offField.length > sample.length ? "; ..." : ""}`,
+        );
+      } else {
+        automationLogger.log(
+          automation.id,
+          "info",
+          `${label} Job title check: all ${candidates.length} title(s) fit your field`,
+        );
+      }
+    }
+
     let jobsSaved = 0;
     let jobsTagged = 0;
     let analyzed = 0;
@@ -310,7 +356,7 @@ export async function runAtsRun(
       );
     }
     if (config.saveUnanalyzed) {
-      for (const scored of pipeline.toSaveUnanalyzed) {
+      for (const scored of toSaveUnanalyzed) {
         if (signal?.aborted) break;
         try {
           const { saved, tagsApplied } = await persistDiscoveredJob(
@@ -339,7 +385,7 @@ export async function runAtsRun(
     }
 
     // LLM-analyze the top-K.
-    const totalToAnalyze = pipeline.toAnalyze.length;
+    const totalToAnalyze = toAnalyze.length;
     automationLogger.log(
       automation.id,
       "info",
@@ -481,7 +527,7 @@ export async function runAtsRun(
     };
 
     await Promise.allSettled(
-      pipeline.toAnalyze.map((scored) => limit(() => analyzeJob(scored))),
+      toAnalyze.map((scored) => limit(() => analyzeJob(scored))),
     );
 
     if (signal?.aborted) {
@@ -495,7 +541,7 @@ export async function runAtsRun(
     automationLogger.log(
       automation.id,
       "success",
-      `${label} LLM analysis complete (${analyzed}/${pipeline.toAnalyze.length} succeeded)`,
+      `${label} LLM analysis complete (${analyzed}/${toAnalyze.length} succeeded)`,
     );
 
     if (belowThreshold > 0) {

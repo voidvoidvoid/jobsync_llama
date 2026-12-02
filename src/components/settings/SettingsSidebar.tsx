@@ -1,12 +1,13 @@
 "use client";
 
-import { Ban, Bot, FormInput, Database, Key, Palette, Plug } from "lucide-react";
+import { Ban, Bot, Briefcase, FormInput, Database, Key, Palette, Plug } from "lucide-react";
 import { Button } from "../ui/button";
 import { cn } from "@/lib/utils";
 
 export type SettingsSection =
   | "ai-provider"
   | "api-keys"
+  | "job-field"
   | "deal-breakers"
   | "autofill"
   | "appearance"
@@ -20,6 +21,7 @@ const SETTINGS_SECTIONS: {
 }[] = [
   { id: "ai-provider", label: "AI Provider", icon: Bot },
   { id: "api-keys", label: "API Keys", icon: Key },
+  { id: "job-field", label: "Job Field", icon: Briefcase },
   { id: "deal-breakers", label: "Deal Breakers", icon: Ban },
   { id: "autofill", label: "Application Autofill", icon: FormInput },
   { id: "appearance", label: "Appearance", icon: Palette },

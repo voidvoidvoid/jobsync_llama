@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Download, RefreshCw, X } from "lucide-react";
 import { CardHeader, CardTitle } from "../../ui/card";
 import { Button } from "../../ui/button";
+import { TitleCheckDialog } from "./TitleCheckDialog";
 import { SearchInput } from "../../SearchInput";
 import { RecordsCount } from "../../RecordsCount";
 import { DeleteAlertDialog } from "../../DeleteAlertDialog";
@@ -46,6 +47,7 @@ export function JobsToolbar({
   onApplyFacets,
   scope,
   onDownload,
+  onJobsDeleted,
   statuses,
   companies,
   titles,
@@ -76,6 +78,8 @@ export function JobsToolbar({
   onApplyFacets: (facets: JobFacets) => void;
   scope: JobListScope;
   onDownload: () => void;
+  // After the title check deleted jobs
+  onJobsDeleted?: () => void;
   statuses: JobStatus[];
   companies: Company[];
   titles: JobTitle[];
@@ -170,6 +174,10 @@ export function JobsToolbar({
           <Download className="h-3.5 w-3.5" />
           <span className="sr-only">Export jobs</span>
         </Button>
+        <TitleCheckDialog
+          disabled={initialLoading}
+          onDeleted={onJobsDeleted ?? onReload}
+        />
         <AddJob
           jobStatuses={statuses}
           companies={companies}
